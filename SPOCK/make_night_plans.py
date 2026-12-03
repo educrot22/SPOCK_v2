@@ -259,6 +259,19 @@ def make_np(t_now, nb_jours, tel):
         except KeyError:
             print()
 
+        names = [str(target_name) for target_name in scheduler_table['target']]
+        reserved_names = set(names)
+        used_names = set()
+        for target_index, target_name in enumerate(names):
+            plan_name = target_name
+            while plan_name in used_names:
+                plan_name += '_2'
+                while plan_name in reserved_names:
+                    plan_name += '_2'
+            names[target_index] = plan_name
+            used_names.add(plan_name)
+        name = names
+
         for i in range(0, len(scheduler_table)):
             if name[i] != 'TransitionBlock':
                 conf = ast.literal_eval(config[i])
@@ -719,17 +732,20 @@ def make_astra_schedule_file(day, nb_days, telescope, defocus_entries=None, forc
                               str(abs(int(scheduler_table['dec (m)'][i]))) + 'm' +
                               str(abs(round(scheduler_table['dec (s)'][i], 3))) + 's')
 
+            exposure_time = float(texp[i])
+            if exposure_time.is_integer():
+                exposure_time = int(exposure_time)
             if scheduler_table['target'][i] == "dome_rot":
                 action_values_target = {'object': name[i], 'filter': filt[i], 'ra': coords.ra.value,
                                     'dec': coords.dec.value,
-                                    'exptime': int(texp[i]), 'n':int(0)}
+                                    'exptime': exposure_time, 'n':int(0)}
             elif 'ch_' in scheduler_table['target'][i] or 'Ch_' in scheduler_table['target'][i]:
                 action_values_target = {'object': name[i], 'filter': filt[i], 'ra': coords.ra.value, 'dec': coords.dec.value,
-                            'exptime': int(texp[i]), 'guiding': True, 'pointing': True, 
+                            'exptime': exposure_time, 'guiding': True, 'pointing': True, 
                             'dir': 'C:/Users/speculoos/Documents/astra/images/Chilean'}
             else:
                 action_values_target = {'object': name[i], 'filter': filt[i], 'ra': coords.ra.value, 'dec': coords.dec.value,
-                            'exptime': int(texp[i]), 'guiding': True, 'pointing': True}
+                            'exptime': exposure_time, 'guiding': True, 'pointing': True}
             # Inject focus_shift if defocus is requested for this target/filter
             if defocus_entries:
                 for _entry in defocus_entries:
@@ -816,7 +832,7 @@ def make_astra_schedule_file(day, nb_days, telescope, defocus_entries=None, forc
         df = pd.concat([df, pd.DataFrame([close_row])], ignore_index=True)
 
         # Calibration row
-        texp = [int(x) for x in texp]
+        texp = [int(value) if value.is_integer() else value for value in map(float, texp)]
         texp += [0, 15, 30, 60, 120]
         texp = list(np.sort(np.unique(texp)))
         sum_texp_calib = np.sum(texp)*10/60+10 # for SAINT-EX
