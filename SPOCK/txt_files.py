@@ -349,6 +349,8 @@ def target(t_now,name,date_start,date_end,waitlimit,afinterval,autofocus,count,f
     if idx_target is None or len(idx_target) == 0:
         df2 = pd.concat([target_table_spc_follow_up, target_table_spc_special], ignore_index=True)
         idx_target = np.where((df2['Sp_ID'] == name))[0]
+        if len(idx_target) == 0:
+            idx_target = np.where((df2['Sp_ID'] == name.replace('_2', '')))[0]
         try:
             gaia_id_target = df2['Gaia_ID'][int(idx_target[0])] if len(idx_target) > 0 else 'None'
         except (TypeError, IndexError):
@@ -791,6 +793,8 @@ def first_target(t_now,name,date_start,date_end,waitlimit,afinterval,autofocus,c
         df2 = pd.concat([target_table_spc_special, target_table_spc_follow_up], ignore_index=True)
         try:
             idx_target = np.where((df2['Sp_ID'] == name))[0]
+            if len(idx_target) == 0:
+                idx_target = np.where((df2['Sp_ID'] == name.replace('_2', '')))[0]
             gaia_id_target = df2['Gaia_ID'][int(idx_target[0])] if len(idx_target) > 0 else 'None'
         except (TypeError, IndexError):
             gaia_id_target = 'None'

@@ -479,8 +479,12 @@ class Schedules:
                     self.exposure_time(input_name=self.target_table_Saint_Ex['Sp_ID'][idx_to_insert_target],
                                     target_list=self.target_table_Saint_Ex)
 
+            if np.all((end - start) <= 30 * u.min):
+                check_times = {'times': start + (end - start) * np.array([0.25, 0.5, 0.75])}
+            else:
+                check_times = {'time_range': (start, end)}
             observable = is_observable(constraints_Saint_Ex_target, self.observatory, self.targets_Saint_Ex[idx_to_insert_target],
-                                    time_range=(start, end))
+                                    **check_times)
             
             if observable:
                 blocks = []
@@ -548,8 +552,12 @@ class Schedules:
             if self.telescope == 'Artemis':
                 self.target_table_spc['Filter_spc'][idx_to_insert_target] = \
                     self.target_table_spc['Filter_spc'][idx_to_insert_target].replace('\'', '')
+            if np.all((end - start) <= 30 * u.min):
+                check_times = {'times': start + (end - start) * np.array([0.25, 0.5, 0.75])}
+            else:
+                check_times = {'time_range': (start, end)}
             observable = is_observable(constraints_special_target, self.observatory, self.targets[idx_to_insert_target],
-                                    time_range=(start, end))
+                                    **check_times)
             if observable:
                 blocks = []
                 a = ObservingBlock(self.targets[idx_to_insert_target], dur_obs_both_target, -1,
@@ -629,6 +637,16 @@ class Schedules:
                                  TimeConstraint(Time(self.day_of_night), Time(self.day_of_night + 1))]
         df = self.target_table_spc_follow_up
 
+        def normalize_artemis_filter(target_index):
+            if self.telescope != 'Artemis':
+                return
+            current_filter = str(df['Filter_spc'][target_index]).strip()
+            if current_filter == 'zYJ':
+                exposure_time, current_filter = self.exposure_time(
+                    input_name=df['Sp_ID'][target_index], target_list=df, day=self.day_of_night)
+                df['texp_spc'][target_index] = exposure_time
+            df['Filter_spc'][target_index] = current_filter.replace("'", '')
+
         if input_name is not None:
             i = int(np.where((df['Sp_ID'] == input_name))[0])
             blocks = []
@@ -703,8 +721,7 @@ class Schedules:
                             df['texp_spc'][idx_first_target], df['Filter_spc'][idx_first_target] = self.exposure_time(
                                 input_name=df['Sp_ID'][idx_first_target], target_list=self.target_table_spc_follow_up,
                                 day=self.day_of_night)
-                        if self.telescope == 'Artemis':
-                            df['Filter_spc'][idx_first_target] = str(df['Filter_spc'][idx_first_target]).replace('\'', '')
+                        normalize_artemis_filter(idx_first_target)
                         a = ObservingBlock(self.targets_follow_up[idx_first_target], dur_obs_transit_target, -1,
                                            constraints=constraints_transit_target,
                                            configuration={"filt": str(df['Filter_spc'][idx_first_target]),
@@ -730,8 +747,7 @@ class Schedules:
                         if df['texp_spc'][idx_first_target] == 0:
                             df['texp_spc'][idx_first_target], df['Filter_spc'][idx_first_target] = self.exposure_time(
                                 input_name=df['Sp_ID'][idx_first_target], target_list=self.target_table_spc_follow_up)
-                        if self.telescope == 'Artemis':
-                            df['Filter_spc'][idx_first_target] = str(df['Filter_spc'][idx_first_target]).replace('\'', '')
+                        normalize_artemis_filter(idx_first_target)
                         a = ObservingBlock(self.targets_follow_up[idx_first_target], dur_obs_transit_target, -1,
                                            constraints=constraints_transit_target,
                                            configuration={"filt": str(df['Filter_spc'][idx_first_target]),
@@ -753,8 +769,7 @@ class Schedules:
                         df['texp_spc'][idx_first_target], df['Filter_spc'][idx_first_target] = \
                             self.exposure_time(input_name=df['Sp_ID'][idx_first_target],
                                                target_list=self.target_table_spc_follow_up)
-                    if self.telescope == 'Artemis':
-                            df['Filter_spc'][idx_first_target] = str(df['Filter_spc'][idx_first_target]).replace('\'', '')
+                        normalize_artemis_filter(idx_first_target)
                     a = ObservingBlock(self.targets_follow_up[idx_first_target], dur_obs_transit_target, -1,
                                        constraints=constraints_transit_target,
                                        configuration={"filt": str(df['Filter_spc'][idx_first_target]),
@@ -854,6 +869,7 @@ class Schedules:
                                     idx_first_target] = self.exposure_time(
                                     input_name=df['Sp_ID'][idx_first_target],
                                     target_list=self.target_table_spc_follow_up)
+                            normalize_artemis_filter(idx_first_target)
                             a = ObservingBlock(self.targets_follow_up[idx_first_target], dur_obs_transit_target, -1,
                                                constraints=constraints_transit_target,
                                                configuration={"filt": str(df['Filter_spc'][idx_first_target]),
@@ -882,6 +898,7 @@ class Schedules:
                                     idx_first_target] = self.exposure_time(
                                     input_name=df['Sp_ID'][idx_first_target],
                                     target_list=self.target_table_spc_follow_up)
+                            normalize_artemis_filter(idx_first_target)
                             a = ObservingBlock(self.targets_follow_up[idx_first_target], dur_obs_transit_target, -1,
                                                constraints=constraints_transit_target,
                                                configuration={"filt": str(df['Filter_spc'][idx_first_target]),
@@ -903,6 +920,7 @@ class Schedules:
                             df['texp_spc'][idx_first_target], df['Filter_spc'][idx_first_target] = \
                                 self.exposure_time(input_name=df['Sp_ID'][idx_first_target],
                                                    target_list=self.target_table_spc_follow_up)
+                        normalize_artemis_filter(idx_first_target)
                         a = ObservingBlock(self.targets_follow_up[idx_first_target], dur_obs_transit_target, -1,
                                            constraints=constraints_transit_target,
                                            configuration={"filt": str(df['Filter_spc'][idx_first_target]),
@@ -957,8 +975,6 @@ class Schedules:
             sys.exit(Fore.RED + 'ERROR:  ' + Fore.BLACK + ' No block to insert ')
         except IndexError:
             sys.exit(Fore.RED + 'ERROR:  ' + Fore.BLACK + ' No block to insert, it could be that the target is not visible or the moon is too close. ')
-        if self.SS1_night_blocks['target'][0] in self.scheduled_table['target']:
-            sys.exit(Fore.RED + 'ERROR:  ' + Fore.BLACK + ' This target is already scheduled this day')
         for i in range(len(self.scheduled_table['target'])):
             # print(i)
             try:
@@ -1152,7 +1168,7 @@ class Schedules:
                 end_scheduled_table = pd.concat([end_scheduled_table, new_row], ignore_index=True)
 
         end_scheduled_table = Table.from_pandas(end_scheduled_table)
-        end_scheduled_table = unique(end_scheduled_table, keys='target')
+        end_scheduled_table = unique(end_scheduled_table, keys=['target', 'start time (UTC)', 'end time (UTC)'])
         end_scheduled_table.sort(keys='start time (UTC)')
         idx_too_short_block = np.where((end_scheduled_table['duration (minutes)'] <= 3))
 
@@ -1334,6 +1350,7 @@ class Schedules:
             filt_ = filters[filt_idx]
             #texp = 0
             filt_ = filters[filt_idx]
+            preferred_filter = filt_
 
             #mphot computation
             efficiencyFile_ANDOR = path_mphot + '/resources/systems/speculoos_Andor_iKon-L-936_-60.csv'
@@ -1425,6 +1442,10 @@ class Schedules:
                 texp = int(components["t [s]"])
                 if self.telescope == 'Artemis': # Artemis plans do not want '
                     filt_ = filt_.replace('\'', '')
+            if filt_ != preferred_filter:
+                print(Fore.YELLOW + 'WARNING: ' + Fore.BLACK +
+                      f'Exposure-time fallback for {input_name}: {preferred_filter} did not reach 10 s; '
+                      f'using {filt_} with {texp} s.')
             if texp < 10:
                 print(Fore.YELLOW + 'WARNING: ' + Fore.BLACK + f'No filter found with exposure_time >= 10s for this target, it needs defocusing. Setting the filter to {filt_} with exposure_time fixed to 10s.')
                 texp = 10
